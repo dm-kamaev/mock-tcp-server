@@ -1,0 +1,16 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "Mock Tcp Server",
+  "description": "In-memory mock of the Node.js net module for testing TCP servers and clients: enableMock() replaces net.createServer, net.createConnection, net.connect and net.Socket so connections run inside the process without real ports or sockets, with hooks for defining socket and server properties (remoteAddress, remotePort, address()).",
+  "excludeFolders": [".github", "coverage", "dist", "test", "node_modules"],
+  "excludeFiles": ["Makefile", "package-lock.json", "jest.config.js"],
+  "rules": [
+    "Call enableMock() before creating servers and sockets, disableMock() to restore the original net module, getTcpServers().closeAll() to close all mocked servers",
+    "enableMock must run console.log before replacing net.Socket (workaround for node:tty setBlocking error on process.stdin) — do not remove it",
+    "Connections are matched by { port, host } or { path }; host 'localhost' and '127.0.0.1' are treated as equal; createConnection/connect throws if no listening server matches the requested address",
+    "Use hooks hookOnCreateServer, hookOnCreateServerSocket, hookOnCreateClientSocket with socket.set()/server.set() to define remoteAddress, remotePort, address() and other properties, because the mock cannot know real OS socket values",
+    "socket.write() delivers data to the peer socket on process.nextTick; socket.end() and socket.destroy() emit 'end' and 'close' on both sockets immediately — there is no half-close, backpressure or buffering before connect",
+    "new net.Socket() returns a mock socket; call socket.connect(port, host) or socket.connect({ path }) to attach it to a listening mock server",
+    "Mock sockets are EventEmitters, not Duplex streams: pipe(), setEncoding() and other stream APIs are not implemented"
+  ]
+}

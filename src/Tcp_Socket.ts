@@ -21,7 +21,7 @@ export interface ITcpSocket extends EventEmitter {
 }
 
 export default class TcpSocket extends EventEmitter implements ITcpSocket {
-  private getSocket: () => ITcpSocket;
+  private getSocket: () => ITcpSocket | undefined = () => undefined;
 
   constructor(options?: { getSocket(): ITcpSocket }) {
     super();
@@ -34,7 +34,7 @@ export default class TcpSocket extends EventEmitter implements ITcpSocket {
     // We are currently waiting to attach event listeners
     // Espesially it's important when socket is created and immediately emit events
     process.nextTick(() => {
-      this.getSocket().emit('data', input);
+      this.getSocket()?.emit('data', input);
     });
     return true;
   }
@@ -42,8 +42,9 @@ export default class TcpSocket extends EventEmitter implements ITcpSocket {
   end(onError?: (err?: Error) => void) {
     try {
       // calling events on another side
-      this.getSocket().emit('close');
-      this.getSocket().emit('end');
+      const peer = this.getSocket();
+      peer?.emit('end');
+      peer?.emit('close');
       // calling events on this socket
       this.emit('end');
       this.emit('close');
@@ -60,7 +61,6 @@ export default class TcpSocket extends EventEmitter implements ITcpSocket {
     }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   destroy(_error?: Error | undefined) {
     this.end();
     return this;
@@ -88,12 +88,16 @@ export default class TcpSocket extends EventEmitter implements ITcpSocket {
       const inputParams = args as [options: net.NetConnectOpts, connectionListener?: () => void];
       const options = inputParams[0];
       // because may be IPC connection
-      const { port, host: inputHost } = options as net.TcpNetConnectOpts;
-      if (!port) {
-        throw new Error(`Not found port ${port} in ${JSON.stringify(options, null, 2)}`);
-      }
+      const { port, host: inputHost, path: inputPath } = options as net.TcpNetConnectOpts & { path?: string };
+      if (inputPath) {
+        serverParams = { path: inputPath };
+      } else {
+        if (!port) {
+          throw new Error(`Not found port ${port} in ${JSON.stringify(options, null, 2)}`);
+        }
 
-      serverParams = { port, host: detectHost(inputHost) };
+        serverParams = { port, host: detectHost(inputHost) };
+      }
 
       connectionListener = typeof inputParams.at(-1) === 'function' ? (inputParams.at(-1) as () => void) : undefined;
     } else if (typeof args[0] === 'string') {

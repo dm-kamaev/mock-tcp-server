@@ -48,7 +48,7 @@ async function createServer(logs: string[], socketPath?: string, serverOptions?:
 
     // Listen on the Unix socket
     if (socketPath) {
-      server.listen('/tmp/server_socket', () => {
+      server.listen(socketPath, () => {
         // /tmp/server_socket
         // console.log('Socket Address =>', server.address());
         logs.push(`Server is listening on port: ${socketPath}`);
@@ -621,5 +621,158 @@ describe('[MockTcpServer]', () => {
       '[Server]: Server closed',
       'Server was closed! undefined',
     ]);
+  });
+
+  it('[listen]: without listeningListener callback', async () => {
+    const server = net.createServer((socket) => {
+      logs.push('Client connected');
+      socket.on('data', (data) => {
+        logs.push(`[Server]: Received data from client: ${data}`);
+        socket.write('OK');
+      });
+      socket.on('end', () => {
+        logs.push('[Server]: Client disconnected');
+      });
+    });
+
+    server.listen(5005);
+
+    const client = net.createConnection(5005);
+
+    await new Promise<void>((resolve) => {
+      client.on('connect', () => {
+        client.write('Hello, server!');
+      });
+
+      client.on('data', (data) => {
+        logs.push(`[Client]: Received data from server: ${data}`);
+        client.end();
+      });
+
+      client.on('close', () => {
+        logs.push('[Client]: Client was closed');
+        resolve();
+      });
+    });
+
+    server.close();
+
+    expect(logs).toEqual([
+      'Client connected',
+      '[Server]: Received data from client: Hello, server!',
+      '[Client]: Received data from server: OK',
+      '[Server]: Client disconnected',
+      '[Client]: Client was closed',
+    ]);
+  });
+
+  it('[createServer]: without connectionListener, use "connection" event', async () => {
+    const server = net.createServer();
+
+    server.on('connection', (socket) => {
+      logs.push('[Server]: Accept new connection');
+      socket.on('data', (data) => {
+        logs.push(`[Server]: Received data from client: ${data}`);
+        socket.write('OK');
+      });
+      socket.on('end', () => {
+        logs.push('[Server]: Client disconnected');
+      });
+    });
+
+    server.listen(5006, () => {
+      logs.push('Server is listening on port: 5006');
+    });
+
+    const client = net.createConnection(5006, 'localhost', () => {
+      logs.push('[Client]: Call connectionListener');
+    });
+
+    await new Promise<void>((resolve) => {
+      client.on('connect', () => {
+        client.write('Hello, server!');
+      });
+
+      client.on('data', (data) => {
+        logs.push(`[Client]: Received data from server: ${data}`);
+        client.end();
+      });
+
+      client.on('close', () => {
+        logs.push('[Client]: Client was closed');
+        resolve();
+      });
+    });
+
+    server.close();
+
+    expect(logs).toEqual([
+      'Server is listening on port: 5006',
+      '[Client]: Call connectionListener',
+      '[Server]: Accept new connection',
+      '[Server]: Received data from client: Hello, server!',
+      '[Client]: Received data from server: OK',
+      '[Server]: Client disconnected',
+      '[Client]: Client was closed',
+    ]);
+  });
+
+  it('[createConnection]: to unix socket via options object { path }', async () => {
+    const socketPath = '/tmp/server_socket_options';
+    const server = net.createServer((socket) => {
+      logs.push('Client connected');
+      socket.on('data', (data) => {
+        logs.push(`[Server]: Received data from client: ${data}`);
+        socket.write('OK');
+      });
+      socket.on('end', () => {
+        logs.push('[Server]: Client disconnected');
+      });
+    });
+
+    server.listen(socketPath, () => {
+      logs.push(`Server is listening on port: ${socketPath}`);
+    });
+
+    const client = net.createConnection({ path: socketPath }, () => {
+      logs.push('[Client]: Call connectionListener');
+    });
+
+    await new Promise<void>((resolve) => {
+      client.on('connect', () => {
+        client.write('Hello, server!');
+      });
+
+      client.on('data', (data) => {
+        logs.push(`[Client]: Received data from server: ${data}`);
+        client.end();
+      });
+
+      client.on('close', () => {
+        logs.push('[Client]: Client was closed');
+        resolve();
+      });
+    });
+
+    server.close();
+
+    expect(logs).toEqual([
+      `Server is listening on port: ${socketPath}`,
+      '[Client]: Call connectionListener',
+      'Client connected',
+      '[Server]: Received data from client: Hello, server!',
+      '[Client]: Received data from server: OK',
+      '[Server]: Client disconnected',
+      '[Client]: Client was closed',
+    ]);
+  });
+
+  it('[new net.Socket()]: write, end and destroy before connect do not throw', () => {
+    const client = new net.Socket();
+    expect(() => {
+      client.write('Hello, server!');
+      client.end();
+      client.destroy();
+    }).not.toThrow();
   });
 });

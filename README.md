@@ -1,6 +1,6 @@
 # Mock Tcp Server
 
-[![Actions Status](https://github.com/dm-kamaev/mock-tcp-server/workflows/Build/badge.svg)](https://github.com/dm-kamaev/mock-tcp-server/actions) ![Coverage](https://github.com/dm-kamaev/mock-tcp-server/blob/master/coverage/badge-statements.svg)
+[![Actions Status](https://github.com/dm-kamaev/mock-tcp-server/workflows/Build/badge.svg)](https://github.com/dm-kamaev/mock-tcp-server/actions) ![Coverage](https://github.com/dm-kamaev/mock-tcp-server/blob/master/coverage/badge-statements.svg) [![Context7](https://img.shields.io/badge/Docs-Context7-0b2540)](https://context7.com/dm-kamaev/mock-tcp-server)
 
 This library helps to testing tcp server and client in Node js. It simulates the internal behaviour  of  "net" module allowing you to test tcp server and client in memory of process without access to port or socket. This approach was inspired library [supertest](https://www.npmjs.com/package/supertest) but for tcp server.
 

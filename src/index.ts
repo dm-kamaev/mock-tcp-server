@@ -15,9 +15,7 @@ const connectOriginal = net.connect.bind(net);
 const SocketOriginal = net.Socket.bind(net);
 
 export function enableMock(settings?: Settings) {
-  if (settings) {
-    setSettings(settings);
-  }
+  setSettings(settings ?? {});
   /**
    * This "console.log" is required!!!
    * We fix this error:
@@ -71,12 +69,16 @@ export function enableMock(settings?: Settings) {
       const inputParams = args as [options: net.NetConnectOpts, connectionListener?: () => void];
       const options = inputParams[0];
       // because may be IPC connection
-      const { port, host: inputHost } = options as net.TcpNetConnectOpts;
-      if (!port) {
-        throw new Error(`Not found port ${port} in ${JSON.stringify(options, null, 2)}`);
-      }
+      const { port, host: inputHost, path: inputPath } = options as net.TcpNetConnectOpts & { path?: string };
+      if (inputPath) {
+        serverParams = { path: inputPath };
+      } else {
+        if (!port) {
+          throw new Error(`Not found port ${port} in ${JSON.stringify(options, null, 2)}`);
+        }
 
-      serverParams = { port, host: detectHost(inputHost) };
+        serverParams = { port, host: detectHost(inputHost) };
+      }
 
       connectionListener = typeof inputParams.at(-1) === 'function' ? (inputParams.at(-1) as () => void) : undefined;
     } else if (typeof args[0] === 'string') {

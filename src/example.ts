@@ -22,7 +22,6 @@ enableMock({
     }));
   },
 });
-// eslint-disable-next-line no-use-before-define
 run();
 disableMock();
 
@@ -81,7 +80,6 @@ function run() {
   server.listen(5004, () => {
     console.log(`Server is listening on Unix socket: ${socketPath}`);
     // console.log('Address=>', server.address());
-    // eslint-disable-next-line no-use-before-define
     startClient(socketPath);
   });
 

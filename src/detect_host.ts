@@ -9,5 +9,5 @@ export default function detectHost(inputHost: string | undefined) {
     return defaultHost;
   }
 
-  return inputHost;
+  return host;
 }

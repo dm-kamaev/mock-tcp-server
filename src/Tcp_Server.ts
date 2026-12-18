@@ -69,7 +69,7 @@ export default class TcpServer extends EventEmitter {
         this.host = detectHost(host);
 
         if (!port) {
-          throw new Error('The argument \'options\' must have the property "port" or "path');
+          throw new Error('The argument \'options\' must have the property "port" or "path"');
         }
 
         this.port = port;
@@ -92,7 +92,7 @@ export default class TcpServer extends EventEmitter {
     }
 
     const onStart = args.at(-1);
-    if (onStart) {
+    if (typeof onStart === 'function') {
       onStart();
     }
 
@@ -118,7 +118,7 @@ export default class TcpServer extends EventEmitter {
   }
 
   onConnection(socket: TcpSocket) {
-    this._onConnection(socket as unknown as net.Socket);
+    this._onConnection?.(socket as unknown as net.Socket);
   }
 
   close(onError?: (err?: Error) => void) {
